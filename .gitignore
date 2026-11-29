@@ -1,0 +1,44 @@
+# dependencies
+node_modules
+
+# yarn
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+
+# eslint
+.eslintcache
+
+# misc
+.DS_Store
+
+# IDE
+.vscode
+.idea
+
+# cli
+dist
+
+# local credentials and generated output
+.env
+.env.*
+*.pem
+*.key
+*.log
+.runtime_appdata/
+test-results/
+playwright-report/
+
+# unused tooling files shipped by the upstream scaffold
+/.agents/
+/.claude/
+/.cursor/
+/.opencode/
+/.mcp.json
+/CLAUDE.md
+/CONTRIBUTING.md
+/funding.json
+/opencode.json

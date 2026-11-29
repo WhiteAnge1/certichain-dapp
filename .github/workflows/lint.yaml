@@ -1,0 +1,55 @@
+name: Lint
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  ci:
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+        node: [lts/*]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@master
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Install dependencies
+        run: node .yarn/releases/yarn-4.18.1.cjs install --immutable
+
+      - name: Run hardhat node, deploy contracts (& generate contracts typescript output)
+        run: |
+          node .yarn/releases/yarn-4.18.1.cjs chain >/tmp/certichain-hardhat.log 2>&1 &
+          for attempt in {1..30}; do
+            if curl --silent --fail http://127.0.0.1:18545 -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1}' >/dev/null; then
+              node .yarn/releases/yarn-4.18.1.cjs deploy
+              exit $?
+            fi
+            sleep 1
+          done
+          echo "Local Hardhat RPC did not start"
+          exit 1
+
+      - name: Test CertiChain
+        run: node .yarn/releases/yarn-4.18.1.cjs test
+
+      - name: Run nextjs lint
+        run: node .yarn/releases/yarn-4.18.1.cjs next:lint --max-warnings=0
+
+      - name: Check typings on nextjs
+        run: node .yarn/releases/yarn-4.18.1.cjs next:check-types
+
+      - name: Check typings on Hardhat
+        run: node .yarn/releases/yarn-4.18.1.cjs hardhat:check-types

@@ -1,0 +1,2 @@
+.yarn/releases/*.cjs -text -diff
+examples/*.txt text eol=lf

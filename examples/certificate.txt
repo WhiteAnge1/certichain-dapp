@@ -1,0 +1,4 @@
+CERTICHAIN DEMONSTRATION
+Certificate ID: URFU-2026-001
+Course: Blockchain Fundamentals
+Test document for the local Hardhat registry.
