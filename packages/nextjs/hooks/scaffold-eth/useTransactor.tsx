@@ -41,28 +41,26 @@ export const useTransactor = (_walletClient?: WalletClient): TransactionFunc => 
   }
 
   const result: TransactionFunc = async (tx, options) => {
-    if (!walletClient) {
-      notification.error("Cannot access account");
-      console.error("⚡️ ~ file: useTransactor.tsx ~ error");
-      return;
-    }
-
     let notificationId = null;
     let transactionHash: Hash | undefined = undefined;
     let transactionReceipt: TransactionReceipt | undefined;
     let blockExplorerTxURL = "";
     let chainId: number = scaffoldConfig.targetNetworks[0].id;
     try {
-      chainId = await walletClient.getChainId();
-      // Get full transaction from public client
-      const publicClient = getPublicClient(wagmiConfig);
+      // A prepared callback uses Wagmi's connector when called, including after a chain switch.
+      if (typeof tx !== "function") {
+        if (!walletClient) throw new Error("Кошелёк недоступен. Подключите MetaMask заново.");
+        chainId = await walletClient.getChainId();
+      }
+      const publicClient = getPublicClient(wagmiConfig, { chainId: chainId as AllowedChainIds });
+      if (!publicClient) throw new Error("Локальная сеть CertiChain недоступна.");
 
       notificationId = notification.loading(<TxnNotification message="Awaiting for user confirmation" />);
       if (typeof tx === "function") {
         // Tx is already prepared by the caller
         const result = await tx();
         transactionHash = result;
-      } else if (tx != null) {
+      } else if (tx != null && walletClient) {
         transactionHash = await walletClient.sendTransaction(tx as SendTransactionParameters);
       } else {
         throw new Error("Incorrect transaction passed to transactor");
@@ -95,7 +93,6 @@ export const useTransactor = (_walletClient?: WalletClient): TransactionFunc => 
       if (notificationId) {
         notification.remove(notificationId);
       }
-      console.error("⚡️ ~ file: useTransactor.ts ~ error", error);
       const message = getParsedErrorWithAllAbis(error, chainId as AllowedChainIds);
 
       // if receipt was reverted, show notification with block explorer link and return error
